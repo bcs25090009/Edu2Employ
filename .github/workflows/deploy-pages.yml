@@ -45,6 +45,7 @@ jobs:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || '' }}
         run: |
           npm run build
+          ! grep -qE 'src="/src/|href="/src/' dist/index.html
           grep -q 'src="/Edu2Employ/assets/' dist/index.html
           grep -q 'href="/Edu2Employ/assets/' dist/index.html
           cp dist/index.html dist/404.html
