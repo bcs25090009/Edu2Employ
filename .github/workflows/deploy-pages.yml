@@ -26,31 +26,27 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install dependencies
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies from lockfile
         run: |
-          if [ -f package-lock.json ]; then
+          if [ -f bun.lock ]; then
+            bun install --frozen-lockfile
+          elif [ -f package-lock.json ]; then
             npm ci
           else
             npm install --no-audit --no-fund
           fi
 
-      - name: Determine GitHub Pages base path
-        id: base_path
-        run: |
-          REPO_NAME="${GITHUB_REPOSITORY#*/}"
-          OWNER_NAME="${GITHUB_REPOSITORY%/*}"
-          if [ "${REPO_NAME,,}" = "${OWNER_NAME,,}.github.io" ]; then
-            echo "value=/" >> "$GITHUB_OUTPUT"
-          else
-            echo "value=/${REPO_NAME}/" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Build static site
         env:
-          VITE_BASE_PATH: ${{ steps.base_path.outputs.value }}
+          VITE_BASE_PATH: "/Edu2Employ/"
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || '' }}
         run: |
           npm run build
+          grep -q 'src="/Edu2Employ/assets/' dist/index.html
+          grep -q 'href="/Edu2Employ/assets/' dist/index.html
           cp dist/index.html dist/404.html
           touch dist/.nojekyll
 

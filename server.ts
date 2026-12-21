@@ -3726,6 +3726,7 @@ STRICT GROUNDING RULES (CRITICAL — NEVER VIOLATE):
     const { createServer: createViteServer } = await import('vite');
     const hmrEnabled = process.env.DISABLE_HMR !== 'true';
     const vite = await createViteServer({
+      base: process.env.VITE_BASE_PATH || '/',
       server: {
         middlewareMode: true,
         hmr: hmrEnabled ? { server: httpServer } : false,
@@ -3759,18 +3760,18 @@ STRICT GROUNDING RULES (CRITICAL — NEVER VIOLATE):
       const { build } = await import('vite');
       await build({ root: __dirname });
     }
-    app.use(
-      express.static(distPath, {
-        index: 'index.html',
-        setHeaders: (res, filePath) => {
-          if (filePath.endsWith(`${path.sep}index.html`) || filePath.endsWith('/index.html')) {
-            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-          } else if (filePath.includes(`${path.sep}assets${path.sep}`) || filePath.includes('/assets/')) {
-            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-          }
-        },
-      }),
-    );
+    const staticDist = express.static(distPath, {
+      index: 'index.html',
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith(`${path.sep}index.html`) || filePath.endsWith('/index.html')) {
+          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        } else if (filePath.includes(`${path.sep}assets${path.sep}`) || filePath.includes('/assets/')) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+      },
+    });
+    app.use('/Edu2Employ', staticDist);
+    app.use(staticDist);
     app.get('*', (req: Request, res: Response) => {
       // Avoid returning HTML with 200 OK for missing static assets
       if (/\.(?:js|mjs|css|map|png|jpg|jpeg|svg|webp|avif|ico|woff2?|ttf|json|txt|xml|wasm|webm|wav|mp3|ogg)$/i.test(req.path)) {
