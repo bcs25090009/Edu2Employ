@@ -1,5 +1,11 @@
 # Edu2Employ
 
+**An AI-powered Employment Support Platform**
+
+🌐 **[Visit Edu2Employ – Open Website](https://bcs25090009.github.io/Edu2Employ/)**
+
+Edu2Employ helps autistic individuals prepare for employment through AI Job Coaching, Mock Interviews, Resume Building, and Workplace Support.
+
 Accessible Education-to-Employment and Workplace Support web platform (Chinese, English, and Bahasa Melayu), featuring Resume Builder, Personalized Job Preparation, Mock Interview (Practice & Realistic modes), Workplace Support Hub, and accessibility settings.
 
 ## Deploy on GitHub Pages (All Devices Access)
