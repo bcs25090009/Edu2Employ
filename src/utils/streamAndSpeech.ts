@@ -21,6 +21,25 @@ export class AiServiceHttpError extends Error {
   }
 }
 
+const RAW_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+
+export function resolveApiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return RAW_API_BASE_URL ? `${RAW_API_BASE_URL}${normalizedPath}` : normalizedPath;
+}
+
+export function isExternalApiConfigured(): boolean {
+  return Boolean(RAW_API_BASE_URL);
+}
+
+export function isStaticHostMissingApi(response: Response, contentType: string): boolean {
+  if (!RAW_API_BASE_URL && typeof window !== 'undefined' && window.location.hostname.endsWith('github.io')) {
+    return response.status === 404 || response.status === 405 || contentType.includes('text/html');
+  }
+  return response.status === 405;
+}
+
 export function localizeAiErrorMessage(
   err: unknown,
   language: Language,
@@ -72,6 +91,16 @@ export function localizeAiErrorMessage(
     return 'AI response took too long and timed out. Please try again.';
   }
 
+  if (code === 'AI_BACKEND_MISSING' || status === 405) {
+    if (language === 'zh') {
+      return '当前站点为静态页面，尚未连接 AI 后端服务。简历制作、清单和本地功能均可正常使用；如需 AI 功能，请部署后端并配置 VITE_API_BASE_URL。';
+    }
+    if (language === 'ms') {
+      return 'Laman statik ini belum disambungkan ke pelayan AI. Pembina resume dan ciri tempatan berfungsi seperti biasa; tetapkan VITE_API_BASE_URL untuk ciri AI.';
+    }
+    return 'This static site is not connected to an AI backend yet. Resume Builder, checklists, and local features work normally; configure VITE_API_BASE_URL to enable AI features.';
+  }
+
   if (code === 'AI_AUTH_ERROR' || status === 403) {
     if (language === 'zh') {
       return 'AI 服务密钥未配置或无效，请检查 GEMINI_API_KEY 设置。';
@@ -101,12 +130,21 @@ export async function postJsonWithAiRetry<T>(
   const maxAttempts = 2;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const startedAt = Date.now();
-    const response = await fetch(url, {
+    const response = await fetch(resolveApiUrl(url), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       signal: options?.signal,
       body: JSON.stringify(body),
     });
+
+    const contentType = response.headers.get('content-type') || '';
+    if (isStaticHostMissingApi(response, contentType)) {
+      throw new AiServiceHttpError(
+        'This static site is not connected to an AI backend yet.',
+        405,
+        'AI_BACKEND_MISSING',
+      );
+    }
 
     const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
     if (response.ok) {
@@ -172,7 +210,7 @@ export async function postSseJson<T>(
 
   try {
     resetIdle();
-    const response = await fetch(url, {
+    const response = await fetch(resolveApiUrl(url), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -181,6 +219,15 @@ export async function postSseJson<T>(
       signal: controller.signal,
       body: JSON.stringify(body),
     });
+
+    const contentType = response.headers.get('content-type') || '';
+    if (isStaticHostMissingApi(response, contentType)) {
+      throw new AiServiceHttpError(
+        'This static site is not connected to an AI backend yet.',
+        405,
+        'AI_BACKEND_MISSING',
+      );
+    }
 
     if (!response.ok) {
       const errData = (await response.json().catch(() => ({}))) as { error?: string; code?: string };
@@ -191,7 +238,6 @@ export async function postSseJson<T>(
       );
     }
 
-    const contentType = response.headers.get('content-type') || '';
     if (!contentType.includes('text/event-stream')) {
       return (await response.json()) as T;
     }

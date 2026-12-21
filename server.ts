@@ -938,6 +938,28 @@ function getIndustryEvaluationCriteria(
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
+
+  const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  if (allowedOrigins.length > 0) {
+    app.use('/api', (req: Request, res: Response, next) => {
+      const origin = typeof req.headers.origin === 'string' ? req.headers.origin.replace(/\/+$/, '') : '';
+      if (origin && (allowedOrigins.includes('*') || allowedOrigins.includes(origin))) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Accept');
+      }
+      if (req.method === 'OPTIONS') {
+        res.status(204).end();
+        return;
+      }
+      next();
+    });
+  }
+
   const jsonStandard = express.json({ limit: '2mb' });
   const jsonUpload = express.json({ limit: '8mb' });
   app.use((req: Request, res: Response, next) => {

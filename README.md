@@ -1,40 +1,52 @@
 # Edu2Employ
 
-**AI-Powered Employment Support Platform**
+Accessible Education-to-Employment and Workplace Support web platform (Chinese, English, and Bahasa Melayu), featuring Resume Builder, Personalized Job Preparation, Mock Interview (Practice & Realistic modes), Workplace Support Hub, and accessibility settings.
 
-Edu2Employ is an inclusive employment support platform designed with autism-friendly features to help individuals prepare for employment and adapt to the workplace.
+## Deploy on GitHub Pages (All Devices Access)
 
-## Key Features
+This repository includes `.github/workflows/deploy-pages.yml` so anyone on desktop, tablet, or mobile can open your website directly via GitHub Pages.
 
-- **AI Job Coach** – Provides step-by-step employment guidance.
-- **AI Mock Interview** – Helps users practise job interviews and receive feedback.
-- **Resume Builder** – Helps users create professional resumes for different industries.
-- **Personalized Job Preparation** – Provides job-specific preparation based on the user's target position and job description.
-- **Workplace Communication Helper** – Helps users communicate confidently at work.
-- **Workplace Situation Simulator** – Provides practice for real-world workplace situations.
-- **Daily Workplace Checklist** – Breaks daily work tasks into manageable steps.
-- **Step-by-Step Task Guide** – Helps users complete tasks one step at a time.
+1. Push this project to your GitHub repository (`main` branch).
+   - Never commit `.env` files or real API keys (`.gitignore` already excludes `.env*` except `.env.example`).
+2. In your GitHub repository, go to **Settings → Pages**.
+3. Under **Build and deployment → Source**, choose **GitHub Actions**.
+4. Wait 1–2 minutes for the **Deploy to GitHub Pages** workflow to finish under the **Actions** tab.
+5. Open your live URL on any device:
+   - Project repo: `https://<your-username>.github.io/<repo-name>/`
+   - User site (`<your-username>.github.io`): `https://<your-username>.github.io/`
 
-## Accessibility
+### Static Features vs. AI Backend Features
 
-Edu2Employ focuses on:
+GitHub Pages hosts **static frontend files only** — it cannot run `server.ts` or store `GEMINI_API_KEY` securely.
 
-- Simple and clear language.
-- Predictable and organised layouts.
-- Step-by-step guidance.
-- Flexible learning and practice pace.
-- Multilingual support: English, Bahasa Melayu, and Simplified Chinese.
+- **Works directly on GitHub Pages (no backend required):** Home, Language & Accessibility settings, Resume Builder (templates, editing, preview, PDF download, autosave), Daily Workplace Checklist, baseline Communication Helper & Situation Simulator scenarios, and saved local progress/history.
+- **Requires the Node.js backend (`server.ts`):** AI Mock Interview question/follow-up/evaluation/report generation, AI Job Description PDF/DOCX extraction & analysis, AI Resume suggestions, AI Job Coach chat, and AI Workplace personalization/breakdown.
 
-## Technology Stack
+### Optional: Connect Backend for AI Features (Keep API Key Hidden)
 
-- Frontend: React, TypeScript, Vite
-- AI: Google Gemini API
-- Backend: Node.js
+To keep AI features working on your GitHub Pages site **without exposing `GEMINI_API_KEY`**:
 
-## Project Status
+1. Deploy `server.ts` on a Node.js host (for example, Cloud Run, Render, or Railway):
+   - Build command: `npm install && npm run build`
+   - Start command: `npm start` (`node server.ts`, Node 22+)
+   - Server environment variables:
+     - `GEMINI_API_KEY=<your key>` (server-side only, never visible in browser)
+     - `ALLOWED_ORIGINS=https://<your-username>.github.io`
+2. In your GitHub repository, go to **Settings → Secrets and variables → Actions → Variables** and add:
+   - `VITE_API_BASE_URL` = `https://<your-backend-url>` (public backend URL only, never a key)
+3. Re-run the **Deploy to GitHub Pages** workflow under **Actions**.
 
-Developed as part of the CSS3632 MARF3 project.
+## Local Development
 
----
+```bash
+npm install
+cp .env.example .env
+# Add your GEMINI_API_KEY to .env
+npm run dev
+```
 
-**Edu2Employ – Supporting the journey from education to employment.**
+For a standalone static GitHub Pages build test:
+
+```bash
+npm run build:pages
+```

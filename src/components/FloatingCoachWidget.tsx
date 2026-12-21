@@ -34,7 +34,12 @@ import {
   snapDockSideFromLeft,
 } from '../utils/coachPosition';
 import { toCompactJobPrepContext } from '../utils/jobPrepUtils';
-import { AiServiceHttpError, localizeAiErrorMessage } from '../utils/streamAndSpeech';
+import {
+  AiServiceHttpError,
+  isStaticHostMissingApi,
+  localizeAiErrorMessage,
+  resolveApiUrl,
+} from '../utils/streamAndSpeech';
 
 interface FloatingCoachWidgetProps {
   language: Language;
@@ -455,7 +460,7 @@ export function FloatingCoachWidget({
 
     try {
       resetIdleTimer();
-      const response = await fetch('/api/coach/chat', {
+      const response = await fetch(resolveApiUrl('/api/coach/chat'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -472,6 +477,15 @@ export function FloatingCoachWidget({
         }),
       });
 
+      const contentType = response.headers.get('content-type') || '';
+      if (isStaticHostMissingApi(response, contentType)) {
+        throw new AiServiceHttpError(
+          'This static site is not connected to an AI backend yet.',
+          405,
+          'AI_BACKEND_MISSING',
+        );
+      }
+
       if (!response.ok) {
         const errData = (await response.json().catch(() => ({}))) as { error?: string; code?: string };
         throw new AiServiceHttpError(
@@ -481,7 +495,6 @@ export function FloatingCoachWidget({
         );
       }
 
-      const contentType = response.headers.get('content-type') || '';
       if (!contentType.includes('text/event-stream')) {
         const jsonResult = (await response.json()) as Record<string, unknown>;
         const normalized = normalizeStructuredResult(jsonResult, '');

@@ -45,7 +45,13 @@ import {
   normalizeJobPrepAnalysis,
 } from '../utils/jobPrepUtils';
 import { SaveState } from '../utils/storage';
-import { localizeAiErrorMessage, postJsonWithAiRetry } from '../utils/streamAndSpeech';
+import {
+  AiServiceHttpError,
+  isStaticHostMissingApi,
+  localizeAiErrorMessage,
+  postJsonWithAiRetry,
+  resolveApiUrl,
+} from '../utils/streamAndSpeech';
 import { CareerNextStepCard } from './CareerNextStepCard';
 import { SaveStatusBadge } from './SaveStatusBadge';
 
@@ -413,7 +419,7 @@ export function PersonalizedJobPrepView({
     setExtractingFile(true);
     try {
       const fileBase64 = await readFileAsBase64(file);
-      const response = await fetch('/api/job-prep/extract', {
+      const response = await fetch(resolveApiUrl('/api/job-prep/extract'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -421,6 +427,14 @@ export function PersonalizedJobPrepView({
           fileBase64,
         }),
       });
+      const contentType = response.headers.get('content-type') || '';
+      if (isStaticHostMissingApi(response, contentType)) {
+        throw new AiServiceHttpError(
+          'This static site is not connected to an AI backend yet.',
+          405,
+          'AI_BACKEND_MISSING',
+        );
+      }
       const payload = (await response.json().catch(() => ({}))) as {
         text?: string;
         charCount?: number;
@@ -451,14 +465,16 @@ export function PersonalizedJobPrepView({
       );
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : tr(
-              language,
-              '读取文件失败，请重试或改用粘贴方式。',
-              'Could not read this file. Please try again or paste the text.',
-              'Gagal membaca fail ini. Sila cuba lagi atau tampal teks.',
-            ),
+        localizeAiErrorMessage(
+          err,
+          language,
+          tr(
+            language,
+            '读取文件失败，请重试或改用粘贴方式。',
+            'Could not read this file. Please try again or paste the text.',
+            'Gagal membaca fail ini. Sila cuba lagi atau tampal teks.',
+          ),
+        ),
       );
     } finally {
       setExtractingFile(false);
