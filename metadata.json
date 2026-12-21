@@ -1,0 +1,10 @@
+{
+  "name": "Edu2Employ",
+  "description": "Neuro-inclusive IT career platform for autistic talent featuring an AI resume studio, predictable interview trainer, and AI IT job coach.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
